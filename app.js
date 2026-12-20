@@ -1,33 +1,135 @@
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const colors=[['Teal','#208e83'],['Black','#26292c'],['White','#f8f8f3'],['Orange','#d9764e'],['Blue','#669bbd']];
-const products=[
-{id:'pla',name:'Cellio PLA Core',type:'Filament',material:'PLA',price:19.99,img:'pla',desc:'Everyday filament · 1.75 mm · 1 kg',badge:'EVERYDAY',colors},
-{id:'petg',name:'Cellio PETG Tough',type:'Filament',material:'PETG',price:22.99,img:'petg',desc:'Functional parts · 1.75 mm · 1 kg',badge:'FUNCTIONAL',colors},
-{id:'matte',name:'Cellio PLA Matte',type:'Filament',material:'PLA',price:23.99,img:'matte',desc:'Matte finish · 1.75 mm · 1 kg',badge:'MATTE',colors},
-{id:'cf',name:'Cellio PA6-CF',type:'Engineering',material:'Nylon CF',price:59.99,img:'cf',desc:'Carbon fiber nylon · 1.75 mm · 1 kg',badge:'ENGINEERING',colors:[colors[1]]},
-{id:'tpu',name:'Cellio TPU 95A',type:'Engineering',material:'TPU',price:32.99,img:'tpu',desc:'Flexible filament · 1.75 mm · 1 kg',badge:'FLEXIBLE',colors:[colors[4],colors[1],colors[2]]},
-{id:'bundle',name:'Cellio PLA Color Pack',type:'Filament',material:'PLA',price:89.99,img:'bundle',desc:'Mixed colors · 5 × 1 kg',badge:'BULK PACK',colors:[]},
-{id:'plate',name:'Textured PEI Build Plate',type:'Parts',material:'Build plates',price:29.99,img:'plate',desc:'Spring steel · Select printer size',badge:'ACCESSORIES',colors:[],options:['256 × 256 mm','300 × 300 mm','320 × 320 mm']},
-{id:'hotend',name:'Precision Hotend Kit',type:'Parts',material:'Hotends',price:39.99,img:'hotend',desc:'Replacement hotends · Select diameter',badge:'SPARE PARTS',colors:[],options:['0.4 mm','0.6 mm','0.8 mm']},
-{id:'dryer',name:'Cellio Dual Spool Dryer',type:'Equipment',material:'Dryers',price:119.99,img:'dryer',desc:'Filament conditioning · Dual spool',badge:'EQUIPMENT',colors:[]}
-];
-const categories=[['PLA & PETG','Filament','pla'],['Engineering','Engineering','cf'],['Flexible TPU','TPU','tpu'],['Bulk bundles','Bulk','bundle'],['Build plates & parts','Parts','plate'],['Dryers & equipment','Equipment','dryer']];
-let cat='All', query='', cart=JSON.parse(localStorage.getItem('cellio-cart-v1')||'[]'), region=localStorage.getItem('cellio-region')||'CAD';
-$('#region').value=region;
-const multiplier={CAD:1,USD:.73,INR:61};
-const money=v=>new Intl.NumberFormat('en-'+(region==='CAD'?'CA':region==='USD'?'US':'IN'),{style:'currency',currency:region}).format(v*multiplier[region]);
-const img=(name,alt)=>'<img src="assets/'+name+'.webp" alt="'+alt+'" loading="lazy">';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render(){let subset=products.filter(p=>(cat==='All'||p.type===cat||p.material===cat||(cat==='Bulk'&&p.id==='bundle'))&&(!query||(p.name+' '+p.desc+' '+p.material+' '+p.type).toLowerCase().includes(query.toLowerCase())));const sort=$('#sort').value;if(sort==='low')subset.sort((a,b)=>a.price-b.price);if(sort==='high')subset.sort((a,b)=>b.price-a.price);if(sort==='name')subset.sort((a,b)=>a.name.localeCompare(b.name));$('#catalog-title').textContent=query?'Search results':cat==='All'?'Featured products':cat==='Bulk'?'Bulk bundles':cat==='Parts'?'Parts & accessories':cat==='Equipment'?'Dryers & equipment':cat==='Engineering'?'Engineering materials':cat;$('#catalog-subtitle').textContent=query?subset.length+' result(s) for “'+query+'”':'Illustrative launch collection · '+subset.length+' products';$('#filters').innerHTML=['All','Filament','PLA','PETG','Engineering','TPU','Parts','Equipment'].map(v=>'<button class="filter '+(v===cat?'active':'')+'" data-cat="'+v+'">'+v+'</button>').join('');$('#product-grid').innerHTML=subset.length?subset.map(p=>'<article class="product"><button class="product-picture" data-product="'+p.id+'" aria-label="View '+p.name+'">'+img(p.img,p.name)+'<span class="pill">'+p.badge+'</span></button><div class="product-body"><small>'+p.material+'</small><h3>'+p.name+'</h3><small>'+p.desc+'</small>'+(p.colors.length?'<div class="swatches" aria-label="'+p.colors.length+' colors">'+p.colors.map(c=>'<i title="'+c[0]+'" style="background:'+c[1]+'"></i>').join('')+'</div>':'')+'<div class="price">'+money(p.price)+' <small>'+region+'</small></div><button class="add" data-product="'+p.id+'">Choose options</button></div></article>').join(''):'<div class="empty">No matching products. Try another material or clear your search. <button data-cat="All">Show all products</button></div>';$$('nav .navlink').forEach(b=>b.classList.toggle('active',b.dataset.cat===cat));updateCart()}
-$('#categories').innerHTML=categories.map(c=>'<button class="category" data-cat="'+c[1]+'">'+img(c[2],c[0])+'<span>'+c[0]+'</span></button>').join('');
-function selectCat(c){cat=c;query='';$('#search-input').value='';render();$('#products').scrollIntoView({behavior:'smooth'})}
-function updateCart(){localStorage.setItem('cellio-cart-v1',JSON.stringify(cart));$('#cart-count').textContent=cart.reduce((n,i)=>n+i.qty,0)}
-function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
-function modal(title,html){$('#modal-title').textContent=title;$('#modal-content').innerHTML=html;if(!$('#modal').open)$('#modal').showModal()}
-function addItem(p,option,qty){qty=Math.min(100,Math.max(1,Number(qty)||1));const old=cart.find(x=>x.id===p.id&&x.option===option);if(old)old.qty+=qty;else cart.push({id:p.id,name:p.name,option,price:p.price,img:p.img,qty});updateCart();toast('Added to your cart')}
-function product(id){const p=products.find(x=>x.id===id), opts=p.colors.length?p.colors.map(c=>c[0]):p.options||['Standard'];modal(p.name,img(p.img,p.name).replace('loading="lazy"','class="modal-product-img"')+'<p>'+p.desc+'</p><div class="price">'+money(p.price)+' '+region+'</div><form id="product-form"><label class="field">Variant<select id="variant">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select></label><label class="field">Quantity<input type="number" id="qty" value="1" min="1" max="100" required></label><p class="notice">Concept product. Specs, compatibility, price and availability require supplier confirmation.</p><button class="modal-action">Add to cart</button></form>');$('#product-form').onsubmit=e=>{e.preventDefault();addItem(p,$('#variant').value,$('#qty').value);$('#modal').close()}}
-function showCart(){const total=cart.reduce((n,i)=>n+i.price*i.qty,0);modal('Your cart',cart.length?cart.map((i,k)=>'<div class="cart-line">'+img(i.img,i.name)+'<div><b>'+i.name+'</b><small>'+esc(i.option)+' · '+money(i.price)+'</small><small>Qty '+i.qty+'</small></div><button data-quantity="'+k+'" data-delta="-1" aria-label="Decrease quantity">−</button><button data-quantity="'+k+'" data-delta="1" aria-label="Increase quantity">+</button></div>').join('')+'<div class="cart-total"><span>Estimated subtotal</span><span>'+money(total)+'</span></div><p class="notice">No live checkout. Prices are illustrative; tax and shipping are not calculated.</p><button class="modal-action" id="quote-cart">Prepare order enquiry</button>':'<p>Your cart is empty. Choose a product to get started.</p><button class="modal-action" id="continue">Continue shopping</button>');$('#quote-cart')?.addEventListener('click',()=>quote('Product order',cart.map(i=>i.qty+' × '+i.name+' ('+i.option+')').join('\n')));$('#continue')?.addEventListener('click',()=>{$('#modal').close();selectCat('All')})}
-function quote(subject,details=''){modal('Prepare enquiry','<p class="notice">This preview prepares an enquiry locally. It does not submit or send customer details.</p><form id="quote-form"><label class="field">Enquiry type<input value="'+esc(subject)+'" id="qsubject" required></label><label class="field">Name / organization<input id="qname" placeholder="Your organization" required></label><label class="field">Email<input type="email" id="qemail" required></label><label class="field">Requirements<textarea id="qdetails" rows="5" required>'+esc(details)+'</textarea></label><button class="modal-action">Generate enquiry summary</button></form>');$('#quote-form').onsubmit=e=>{e.preventDefault();const summary='Cellio Lab enquiry\n'+$('#qsubject').value+'\nName: '+$('#qname').value+'\nEmail: '+$('#qemail').value+'\n\n'+$('#qdetails').value;modal('Enquiry prepared','<p class="notice">Not submitted. Copy the summary for your records.</p><pre class="quote-summary">'+esc(summary)+'</pre><button class="modal-action" id="copy-quote">Copy enquiry</button>');$('#copy-quote').onclick=async()=>{try{await navigator.clipboard.writeText(summary);toast('Enquiry copied')}catch{toast('Select and copy the summary manually')}}}}
-function bundle(){modal('Build your PLA bundle','<p>Choose your spool quantities. Each is 1 kg. This is an example bulk configuration.</p><form id="bundle-form">'+colors.map((c,i)=>'<label class="bundle-row"><span>'+c[0]+'</span><input aria-label="'+c[0]+' quantity" class="bundle-qty" type="number" min="0" max="100" value="'+(i<3?2:0)+'" data-color="'+c[0]+'"></label>').join('')+'<p id="bundle-total"></p><button class="modal-action">Prepare bulk enquiry</button></form>');const update=()=>{let n=$$('.bundle-qty').reduce((a,b)=>a+(+b.value||0),0);$('#bundle-total').textContent=n+' kg total · '+(n>=20?'Business pack':n>=10?'Maker pack':n>=5?'Workshop pack':'Minimum bulk bundle: 5 kg');return n};update();$('#bundle-form').oninput=update;$('#bundle-form').onsubmit=e=>{e.preventDefault();if(update()<5){toast('Choose at least 5 kg');return}quote('Mixed PLA bulk bundle',$$('.bundle-qty').filter(x=>+x.value>0).map(x=>x.dataset.color+': '+x.value+' kg').join('\n'))}}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cat)selectCat(b.dataset.cat);if(b.dataset.product)product(b.dataset.product);if(b.dataset.quote)quote(b.dataset.quote);if(b.dataset.quantity!==undefined){const i=cart[+b.dataset.quantity];i.qty+=+b.dataset.delta;if(i.qty<=0)cart.splice(+b.dataset.quantity,1);updateCart();showCart()}});
-$('#search').onsubmit=e=>{e.preventDefault();query=$('#search-input').value.trim();cat='All';render();$('#products').scrollIntoView({behavior:'smooth'})};$('#sort').onchange=render;$('#region').onchange=e=>{region=e.target.value;localStorage.setItem('cellio-region',region);render()};$('#close-modal').onclick=()=>$('#modal').close();$('#open-cart').onclick=showCart;$('#build-bundle').onclick=bundle;render();
+'use strict';
+const params=new URLSearchParams(location.search);
+const groups=['All','Filaments','Engineering','Bundles','Parts','Equipment'];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+let unit=read('cellio-unit','CAD');
+if(!Object.keys(site.rates).includes(unit))unit='CAD';
+let group='All', q=$('#q'),filter=$('#colour'),sort=$('#sort'),grid=$('#grid'),modal=$('#modal'),body=$('#contents');
+const key='cellio-quote-2',cost=v=>money(v,unit);
+const qty=n=>Math.min(9999,Math.max(1,Math.floor(+n)||1));
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let basket=read(key,[]),notes='';
+if(!Array.isArray(basket))basket=[];
+basket=basket.filter(x=>x&&item(x.id)&&Number.isInteger(x.n)&&x.n>0&&x.n<=9999&&typeof x.detail==='string'&&(!item(x.id).colours||item(x.id).colours.includes(x.c)));
+function sync(){save(key,basket);$('#count').textContent=basket.reduce((t,x)=>t+x.n,0)}
+sync();
+$('#groups').innerHTML=groups.map(g=>'<button data-group="'+g+'">'+g+'</button>').join('');
+filter.innerHTML+=colours.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
+$('#currency').value=unit;
+function draw(){
+ const term=q.value.trim().toLowerCase(),tone=filter.value;
+ $$('#groups button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.group===group));
+ const variants=p=>p.colours||(p.id==='bundle'?item('pla').colours:[]);
+ const data=products.filter(p=>(group==='All'||group===p.family||(group==='Filaments'&&p.colours)||(group==='Engineering'&&['cf','tpu'].includes(p.id)))&&
+ (tone===''||variants(p).includes(+tone))&&
+ term.split(/\s+/).every(w=>[p.name,p.family,p.use,p.tag,spec(p),p.colours?'filaments':'',...(p.options||[]),...variants(p).map(i=>colours[i][0])].join(' ').toLowerCase().includes(w)));
+ if(sort.value==='az')data.sort((a,b)=>a.name.localeCompare(b.name));
+ if(['asc','desc'].includes(sort.value))data.sort((a,b)=>(a.price-b.price)*(sort.value==='asc'?1:-1));
+ $('#results').textContent=data.length+' product'+(data.length===1?'':'s')+' · '+unit+' estimates · Before tax & delivery';
+ $('#reset').hidden=!(term||tone||sort.value||group!=='All');
+ grid.innerHTML=data.map(p=>card(p,true,tone!==''?+tone:p.colours?.find(i=>colours[i][0].toLowerCase().split(' ').some(w=>term.includes(w))),unit)).join('')||'<p class="empty">No matching products. Try another search or clear the filters.</p>';
+}
+function selectGroup(g,scroll=true){
+ group=g;q.value=filter.value=sort.value='';draw();
+ if(scroll)$('#catalogue').scrollIntoView();
+}
+$$('[data-group]').forEach(b=>b.onclick=()=>selectGroup(b.dataset.group));
+$('#reset').onclick=()=>selectGroup('All',false);
+$('#lookup').onclick=()=>{$('#catalogue').scrollIntoView();q.focus({preventScroll:true})};
+q.oninput=sort.onchange=filter.onchange=draw;
+$('#currency').onchange=e=>{unit=e.target.value;save('cellio-unit',unit);draw()};
+const counter=(n,label)=>`<div class="quantity"><button type="button" aria-label="Decrease ${label}" data-step="-1">${icon('minus')}</button><input aria-label="${label}" type="number" min="1" max="9999" step="1" value="${n}" required><button type="button" aria-label="Increase ${label}" data-step="1">${icon('plus')}</button></div>`;
+function steps(root,onchange){
+ const input=$('input',root);
+ $$('[data-step]',root).forEach(b=>b.onclick=()=>{input.value=qty(+input.value+Number(b.dataset.step));onchange(+input.value)});
+ input.onchange=()=>{input.value=qty(input.value);onchange(+input.value)};
+}
+function showDialog(html,cart=false){
+ modal.classList.toggle('cart',cart);body.innerHTML=html;
+ if(!modal.open)modal.showModal();modal.scrollTop=0;
+ $('.close').focus({preventScroll:true});
+}
+$('.close').onclick=()=>modal.close();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+function openProduct(p,c,n=1,plan=''){
+ if(p.colours&&!p.colours.includes(c))c=p.colours[0];
+ const bundle=p.id==='bundle',set=[0,1,2,3,5];
+ let variant='',image='';
+ if(bundle){
+  image='<div class="pack">'+set.map(i=>'<img src="assets/reel-'+i+'.webp" alt="">').join('')+'</div>';
+  variant='<div class="pick">'+set.map((v,j)=>'<label>#'+(j+1)+'<select aria-label="Spool '+(j+1)+'">'+item('pla').colours.map(i=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+colours[i][0]+'</option>').join('')+'</select></label>').join('')+'</div>';
+ }else{
+  image='<img src="'+pic(p,c)+'" alt="'+p.name+'">';
+  if(p.colours)variant='Colour · <b id="colourName">'+colours[c][0]+'</b><div class="swatches">'+p.colours.map(i=>swatch(i,c)).join('')+'</div>';
+  else variant='<label>'+({plate:'Plate size',hotend:'Nozzle diameter',dryer:'Destination'})[p.id]+'<select>'+p.options.map(v=>'<option>'+v+'</option>').join('')+'</select></label>';
+ }
+ showDialog(`<div class="product"><div class="visual ${p.colours?'spool':''}">${image}</div>
+ <div class="info"><div class="label">${p.tag}</div><h2 id="dialog-title">${p.name}</h2><div class="muted">${spec(p)}</div>
+ <p>${p.use}</p><div class="variant">${variant}</div>
+ ${plan?'<b>'+plan+' estimate · '+n+' spools</b>':''}
+ <div class="price"><span id="amount"></span> <span>${unit} estimate</span></div>
+ <div class="buy">${counter(n,bundle?'Number of packs':'Quantity')}<button class="btn fire" id="add">Add to quote ${icon('plus')}</button></div>
+ <div class="small" id="each"></div><p class="small">${p.check}</p><div class="muted">Illustrative image · Price and availability to be confirmed.</div></div></div>`);
+ $$('.variant .swatch').forEach(b=>b.onclick=()=>{
+  c=+b.dataset.colour;$('#colourName').textContent=colours[c][0];$('.visual img').src=pic(p,c);
+  $$('.variant .swatch').forEach(x=>x.setAttribute('aria-pressed',b===x));
+ });
+ if(bundle)$$('.variant select').forEach((s,i)=>s.onchange=()=>{set[i]=+s.value;$$('.pack img')[i].src='assets/reel-'+set[i]+'.webp'});
+ function refresh(v){
+  n=v;$('#amount').textContent=cost(n*p.price);$('#amount').style='font-size:24px;font-weight:bold';
+  $('#each').textContent=cost(p.price)+' per '+(bundle?'pack · '+(n*5)+' kg total':p.colours?'spool':'unit');
+ }
+ steps($('.quantity'),refresh);refresh(n);
+ $('#add').onclick=()=>{
+  const detail=(bundle?set.map(i=>colours[i][0]).join(' / '):p.colours?colours[c][0]:$('.variant select').value)+(plan?' · '+plan:'');
+  const match=basket.find(x=>x.id===p.id&&x.detail===detail);
+  if(match&&match.n+n<=9999)match.n+=n;else basket.push({id:p.id,c:p.colours?c:null,n,detail});
+  sync();cart();
+ };
+}
+const total=()=>basket.reduce((t,x)=>t+x.n*item(x.id).price,0);
+function summary(){
+ return ['Hello Cellio Lab,','','Please quote the following items and confirm availability, compatibility, tax, shipping and lead time.','',
+ ...basket.map(x=>x.n+' × '+item(x.id).name+' ('+spec(item(x.id))+') — '+x.detail+' — '+cost(x.n*item(x.id).price)),
+ '','Catalogue estimate in '+unit+' before tax and shipping: '+cost(total()),'','Project details',notes||'[Add printer model, delivery location, timing and any purchasing requirements.]','','Thank you.'].join('\n');
+}
+function totals(){
+ $('#sum').textContent=cost(total())+' '+unit;
+ const link=$('#send');link.href=contact('Cellio Lab | Quote request',summary());
+ link.hidden=link.href.length>1900;link.style.display=link.hidden?'none':'flex';
+ $('#hint').textContent=(link.hidden?'Long list — download and attach it in an email to ':'Send from your own email app to ')+site.email+'. No orders or payments are processed here.';
+}
+function cart(){
+ if(!basket.length){
+  showDialog('<h2 id="dialog-title">Your quote list</h2><p>Add a product or build a five-spool pack to get started.</p><button class="btn fire" id="browse">Browse the catalogue</button>',true);
+  $('#browse').onclick=()=>{modal.close();selectGroup('All')};return;
+ }
+ showDialog(`<h2 id="dialog-title">Your quote list</h2><p>Saved in this browser when storage is available.</p>
+ ${basket.map((x,i)=>`<div class="lineitem"><img src="${x.id==='bundle'?'assets/spectrum.webp':pic(item(x.id),x.c)}" alt=""><div>
+ <div class="row"><b>${item(x.id).name}</b><strong>${cost(item(x.id).price*x.n)}</strong></div>
+ <div class="muted">${escapeHTML(x.detail)}</div>
+ <div class="row">${counter(x.n,'Quantity for '+item(x.id).name)}<button class="remove">Remove</button></div></div></div>`).join('')}
+ <div class="row totals">Estimate <strong id="sum"></strong></div>
+ <label>Project details (optional)<textarea id="notes" rows="3" maxlength="1200" placeholder="Printer model, delivery city, deadline, repeat supply or school PO requirements"></textarea></label>
+ <p class="small">Shipping and taxes are extra. ${unit==='CAD'?'':'Currency conversions are illustrative. '}<span id="hint"></span></p>
+ <div class="actions"><a class="btn fire" id="send">Open email draft ${icon('mail')}</a><button class="btn line" id="download">Download list</button></div>
+ <button class="text" id="more">${icon('back')} Continue browsing</button>`,true);
+ $$('.lineitem').forEach((el,i)=>{
+  steps($('.quantity',el),n=>{basket[i].n=n;$('strong',el).textContent=cost(n*item(basket[i].id).price);sync();totals()});
+  $('.remove',el).onclick=()=>{basket.splice(i,1);sync();cart()};
+ });
+ $('#more').onclick=()=>modal.close();
+ $('#notes').value=notes;$('#notes').oninput=e=>{notes=e.target.value;totals()};
+ $('#download').onclick=()=>{
+  const a=document.createElement('a');a.download='Cellio-quote-request.txt';
+  a.href=URL.createObjectURL(new Blob(['To: '+site.email+'\n\n'+summary()],{type:'text/plain;charset=utf-8'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ };
+ totals();
+}
+$('#bag').onclick=cart;$$('[data-pack]').forEach(b=>b.onclick=()=>openProduct(item('bundle')));
+bindCards(grid,openProduct);
+const first=params.get('group'),initial=item(params.get('product'));
+if(groups.includes(first))selectGroup(first);else draw();
+if(initial)openProduct(initial,params.has('colour')?+params.get('colour'):undefined,qty(params.get('qty')),params.get('plan')==='farm'?'Print farm':params.get('plan')==='class'?'School':'');
