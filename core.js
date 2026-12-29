@@ -11,7 +11,7 @@ const paths = {
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>';
 const fillIcons=()=>$$('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const item=id=>products.find(p=>p.id===id);
-const pic=(p,c)=>'assets/'+(p.colours?'reel-'+(c??p.colours[0]):p.id)+'.webp';
+const pic=(p,c)=>'assets/'+(p.img||(p.colours?'reel-'+(c??p.colours[0]):p.id)+'.webp');
 const spec=p=>p.spec||'1.75 mm · 1 kg';
 const url=(id,c)=>site.store+'?product='+id+(c==null?'':'&colour='+c);
 const swatch=(c,active)=>'<button type="button" title="'+colours[c][0]+'" aria-label="'+colours[c][0]+'" data-colour="'+c+'" class="swatch" style="--tone:'+colours[c][1]+'" aria-pressed="'+(c===active)+'"></button>';
@@ -22,7 +22,7 @@ function card(p,inStore=false,c=p.colours?.[0],unit='CAD'){
  const link=inStore?'?product='+p.id:url(p.id,c);
  return `<article class="card" data-id="${p.id}">
  <a class="shot ${p.colours?'spool':''}" href="${link}" aria-label="View ${p.name}">${art}<span class="tag">${p.tag}</span><span class="round">${icon(inStore?'plus':'external')}</span></a>
- <div class="cardline"><a href="${link}">${p.name}</a>${inStore?'<strong>'+money(p.price,unit)+'</strong>':''}</div>
+ <div class="cardline"><a href="${link}">${p.name}</a>${inStore?'<strong>'+(p.price?money(p.price,unit):'Quote')+'</strong>':''}</div>
  <div class="muted">${spec(p)}</div>
  ${p.colours?'<div class="swatches">'+p.colours.map(n=>swatch(n,c)).join('')+'</div>':''}</article>`;
 }

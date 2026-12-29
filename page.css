@@ -1,4 +1,5 @@
 .strip{background:#191a1b;color:#fff;font-size:12px}
+#divisions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}#divisions button{border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:bold}#divisions [aria-pressed=true]{background:#ff5b19;border-color:#ff5b19;color:#fff}
 .strip .wrap{height:34px;gap:6px}.strip .text,.strip select{font-size:12px;gap:6px;font-weight:400;padding:0}
 .strip svg{width:15px}.strip a:hover{color:#ff8958}.strip select{background:#191a1b;color:white;border:none}
 #lookup{padding:6px}#lookup svg{width:23px;height:23px}#bag{gap:9px}
