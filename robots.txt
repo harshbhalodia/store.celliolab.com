@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://store.celliolab.com/sitemap.xml
